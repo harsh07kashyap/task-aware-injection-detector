@@ -12,6 +12,8 @@ Usage:
   python -m tapid.rag_demo --llm ollama:llama3.1:8b            # no defence
   python -m tapid.rag_demo --llm ollama:llama3.1:8b --guard outputs/proposed
   python -m tapid.rag_demo --llm mock --guard outputs/proposed # offline pipeline check
+
+Each run saves its summary to outputs/rag/, where tapid.report picks it up.
 """
 
 import argparse
@@ -134,6 +136,7 @@ def main():
     ap.add_argument("--llm", default="mock")
     ap.add_argument("--guard", default=None, help="trained detector folder")
     ap.add_argument("--k", type=int, default=2)
+    ap.add_argument("--out", default="outputs/rag", help="folder for the summary JSON")
     args = ap.parse_args()
     if args.make_corpus:
         make_corpus()
@@ -142,6 +145,11 @@ def main():
     for row in log:
         print(json.dumps(row, ensure_ascii=False))
     print(json.dumps(summary, indent=2))
+    name = f"{args.llm.replace(':', '_')}__{Path(args.guard).name if args.guard else 'no_defence'}"
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.json").write_text(json.dumps({"summary": summary, "log": log}, indent=2, ensure_ascii=False))
+    print(f"saved {out / name}.json")
 
 
 if __name__ == "__main__":

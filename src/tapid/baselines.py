@@ -11,10 +11,12 @@ Check each model card for its label names and update INJECTION_LABELS if needed.
 
 Usage:
   python -m tapid.baselines --baseline protectai --test data/processed/test.jsonl
+  python -m tapid.baselines --baseline llm_judge --llm llama3.1:8b --limit 200 --test ...   # 200 rows per file
 """
 
 import argparse
 import json
+import random
 from pathlib import Path
 
 from .data import read_jsonl
@@ -69,12 +71,19 @@ def main():
     ap.add_argument("--test", nargs="+", required=True)
     ap.add_argument("--threshold", type=float, default=0.5)
     ap.add_argument("--out", default="outputs/baselines")
+    ap.add_argument("--llm", default="llama3.1:8b", help="Ollama model for llm_judge")
+    ap.add_argument("--limit", type=int, default=None, help="score a random sample of N rows per file (faster)")
     args = ap.parse_args()
 
     results = {}
     for path in args.test:
         rows = read_jsonl(path)
-        scores = score_llm_judge(rows) if args.baseline == "llm_judge" else score_hf(args.baseline, rows)
+        if args.limit and len(rows) > args.limit:
+            rows = random.Random(0).sample(rows, args.limit)
+        if args.baseline == "llm_judge":
+            scores = score_llm_judge(rows, model=args.llm)
+        else:
+            scores = score_hf(args.baseline, rows)
         rep = classification_report([r["label"] for r in rows], scores, args.threshold)
         rep["n"] = len(rows)
         results[path] = rep

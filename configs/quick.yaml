@@ -1,7 +1,7 @@
-# Quick run for the Colab demo notebook (about 10 minutes on a T4)
+# Quick run for the Colab notebook (MODE = "quick"): 6,000 passages, about 5 minutes per model on a T4
 backbone: microsoft/deberta-v3-small
 use_task: true          # false = context-free ablation B1
-max_length: 256
+max_length: 384
 span_weight: 0.5        # lambda in L = L_cls + lambda * L_span
 lr: 2.0e-5
 weight_decay: 0.01

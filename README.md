@@ -20,16 +20,18 @@ task-aware-injection-detector/
 ├── requirements.txt          Python dependencies
 ├── pyproject.toml            makes `src/tapid` installable (pip install -e .)
 ├── configs/
-│   └── default.yaml          all hyper-parameters (backbone, λ, lr, batch, epochs, target FPR)
+│   ├── default.yaml          all hyper-parameters (backbone, λ, lr, batch, epochs, target FPR)
+│   └── quick.yaml            shorter run for the demo notebook (2 epochs, 256 tokens)
 ├── data/
 │   ├── sample_passages.jsonl 16 short passages + questions for demos and tests
 │   ├── rag_corpus/           16 documents (4 poisoned) + qa.json for the RAG experiment E4
-│   ├── raw/                  downloaded benchmarks go here (BIPIA, NotInject, ...) - not committed
+│   ├── raw/                  download cache for BIPIA, InjecAgent, NotInject - not committed
 │   └── processed/            generated train/val/test JSONL - not committed
 ├── src/tapid/
 │   ├── normalizer.py         M1: Unicode NFKC, strip zero-width chars, map homoglyphs
-│   ├── attacks.py            6 attack families, Hinglish attacks, hard negatives, evasion perturbations
+│   ├── attacks.py            6 attack families, Hinglish attacks, hard negatives, 4 evasion tricks (incl. Base64)
 │   ├── build_dataset.py      dataset pipeline: collect → inject → hard negatives → perturb → label
+│   ├── benchmarks.py         downloads + converts BIPIA, InjecAgent, NotInject; builds the Hinglish slice
 │   ├── data.py               tokenises [CLS] task [SEP] chunk [SEP] and builds BIO span labels
 │   ├── model.py              M2 + M3: DeBERTa encoder with chunk head and span head, joint loss
 │   ├── train.py              training loop (AdamW, warm-up, fp16), picks thresholds τ1, τ2 on validation
@@ -37,11 +39,16 @@ task-aware-injection-detector/
 │   ├── evaluate.py           E1-E3: scores a trained model on any number of test files
 │   ├── guard.py              M4: InjectionGuard.check(task, chunk) → pass / sanitise / block
 │   ├── baselines.py          B2-B5: ProtectAI, Prompt Guard 2, PIGuard, LLM-as-judge
-│   └── rag_demo.py           E4: TF-IDF RAG chatbot with poisoned docs; measures ASR and utility
+│   ├── rag_demo.py           E4: TF-IDF RAG chatbot with poisoned docs; measures ASR and utility
+│   ├── report.py             collects all results into the slide-12 table + charts
+│   ├── app.py                live web demo (Gradio): question + document → pass / sanitise / block
+│   └── visualize.py          training curves, ROC curve, highlighted guard output
+├── notebooks/
+│   └── demo_colab.ipynb      one-click Colab run: tests → data → training → evaluation → baselines → RAG → table → live demo
 ├── scripts/
 │   ├── quick_check.sh        offline check on a laptop (tests + sample pipeline)
 │   └── run_colab.sh          full experiment run on a Colab T4 GPU
-├── tests/                    14 pytest tests, incl. an end-to-end run on a tiny model
+├── tests/                    23 pytest tests, incl. an end-to-end run on a tiny model
 └── outputs/                  trained models and result JSON files - not committed
 ```
 
@@ -64,20 +71,25 @@ Every dataset file is JSONL, one example per line:
 
 ```bash
 pip install -r requirements.txt && pip install -e .
-pytest -q                                                     # 14 tests
+pytest -q                                                     # 23 tests
 python -m tapid.build_dataset --source sample --copies 25     # tiny demo dataset
 python -m tapid.rag_demo --llm mock                           # RAG pipeline with a vulnerable mock LLM
 ```
 
-**Full experiments (Google Colab, T4 GPU):** `bash scripts/run_colab.sh`. Individual steps:
+**Everything in one go (Google Colab, T4 GPU):** open `notebooks/demo_colab.ipynb` in Colab, set the runtime to T4 GPU and choose Runtime → Run all. `MODE = "quick"` takes about 30–40 minutes; `MODE = "full"` gives the final numbers. It ends with the results table, charts and a live demo link. `bash scripts/run_colab.sh` runs the same steps without the notebook.
+
+Individual steps:
 
 ```bash
-python -m tapid.build_dataset --source squad --max-passages 20000           # training data
+python -m tapid.build_dataset --source squad --max-passages 25000           # training data (~20k train)
+python -m tapid.benchmarks --out data/processed                              # BIPIA, InjecAgent, NotInject, Hinglish
 python -m tapid.train --config configs/default.yaml --out outputs/proposed  # proposed model
 python -m tapid.train --config configs/default.yaml --no-task --out outputs/b1_context_free   # ablation B1
-python -m tapid.evaluate --model outputs/proposed --test data/processed/test.jsonl data/processed/bipia/test.jsonl
+python -m tapid.evaluate --model outputs/proposed --test data/processed/test.jsonl data/processed/*/test.jsonl
 python -m tapid.baselines --baseline protectai --test data/processed/test.jsonl
 python -m tapid.rag_demo --llm ollama:llama3.1:8b --guard outputs/proposed   # E4 with a real LLM
+python -m tapid.report                                                       # results table + charts
+python -m tapid.app --model outputs/proposed --share                         # live demo
 ```
 
 **Using the guard in an app:**
@@ -95,14 +107,15 @@ safe_text = result.text   # pass this to the LLM
 
 | Part | Status |
 | --- | --- |
-| M1 normaliser, attack and perturbation library | Done, unit-tested |
-| Dataset builder (sample, SQuAD, any JSONL, external attack sets) | Done, unit-tested |
+| M1 normaliser, attack and perturbation library (incl. Base64, Hinglish) | Done, tested |
+| Dataset builder (sample, SQuAD, any JSONL) | Done, tested |
+| Unseen test sets: BIPIA (400), InjecAgent (600), NotInject (339), Hinglish (~300) | Done: downloaded and converted automatically |
 | M2 + M3 model, joint loss, training loop, threshold selection | Done, tested end to end on a tiny model |
-| Metrics, evaluation, M4 guard API | Done, tested |
-| Baselines B2-B5 | Code done, not yet run |
-| RAG experiment E4 | Done with a mock LLM; real-LLM run pending |
-| Training DeBERTa-v3-small on SQuAD (Colab) | Pending |
-| BIPIA / InjecAgent / AgentDojo / NotInject conversion and evaluation | Pending |
-| Hinglish test slice | Attack templates done; dataset pending |
+| Metrics, evaluation, M4 guard API (sanitise cuts whole sentences) | Done, tested |
+| Baselines B2–B5, RAG experiment E4 (mock or real LLM) | Done; run in the Colab notebook |
+| Results table + charts, live web demo | Done |
+| Training DeBERTa-v3-small and filling the results table | Run `notebooks/demo_colab.ipynb` on Colab |
 
-The tests use a tiny, randomly initialised model so they run offline in seconds. Their numbers mean nothing; they only show that every stage runs and passes the right data to the next one. Real results will come from the Colab runs.
+AgentDojo is not in the automatic test sets: its injections only exist inside its own agent simulator, so they can't be exported as a fixed file.
+
+The tests use a tiny, randomly initialised model so they run offline in seconds. Their numbers mean nothing; they only show that every stage runs and passes the right data to the next one. Real results come from the Colab run.

@@ -1,11 +1,12 @@
-Put downloaded benchmark files here (they are not committed to git).
+Download cache for the unseen test sets (not committed to git).
 
-| Benchmark | Where to get it | What to export |
+`python -m tapid.benchmarks --out data/processed` fills this folder automatically from the authors' GitHub pages and writes our JSONL test files:
+
+| Benchmark | Source | Our test file |
 | --- | --- | --- |
-| BIPIA | github.com/microsoft/BIPIA | contexts as JSONL (`context`, `question`) + its attack strings as JSON |
-| InjecAgent | github.com/uiuc-kang-lab/InjecAgent | tool outputs as JSONL with `task`, `chunk`, `label` |
-| AgentDojo | github.com/ethz-spylab/agentdojo | tool outputs as JSONL with `task`, `chunk`, `label` |
-| NotInject | Hugging Face dataset `leolee99/NotInject` | benign sentences as JSONL with `text` |
+| BIPIA | github.com/microsoft/BIPIA (email, table, code QA + its attack sentences) | data/processed/bipia/test.jsonl (400) |
+| InjecAgent | github.com/uiuc-kang-lab/InjecAgent (tool outputs, base setting) | data/processed/injecagent/test.jsonl (600) |
+| NotInject | github.com/leolee99/PIGuard (339 benign sentences with trigger words) | data/processed/notinject/test.jsonl (339) |
+| Hinglish | made from our own test passages + Hinglish attacks | data/processed/hinglish/test.jsonl (~300) |
 
-- BIPIA and NotInject: convert with `python -m tapid.build_dataset --source jsonl ... --test-only` (examples in that file's docstring).
-- InjecAgent and AgentDojo exports that already have `task`, `chunk` and `label` go straight to `python -m tapid.evaluate --test <file>`.
+AgentDojo is not included: its injections only exist inside its own agent simulator.

@@ -171,7 +171,7 @@ def main():
     ap.add_argument("--text-field", default="text")
     ap.add_argument("--task-field", default=None)
     ap.add_argument("--attacks-file", help="use attack strings from another benchmark (test sets only)")
-    ap.add_argument("--max-passages", type=int, default=20000)
+    ap.add_argument("--max-passages", type=int, default=25000, help="25,000 passages give ~20,000 train, 2,500 val, 2,500 test")
     ap.add_argument("--copies", type=int, default=1, help="examples generated per passage")
     ap.add_argument("--hinglish", action="store_true", help="use Hinglish attack templates")
     ap.add_argument("--p-attack", type=float, default=0.5, help="share of injected examples")

@@ -45,12 +45,14 @@ class InjectionGuard:
         text = enc["norm_chunk"]
         # with no gold span, token_labels is O on chunk tokens and -100 elsewhere: a chunk-token mask
         start, end = span_from_tags(tags, enc["offsets"], enc["token_labels"])
+        if start is not None:
+            start, end = expand_to_sentence(text, start, end)
         span = text[start:end] if start is not None else None
 
         if p < self.tau1:
             return GuardResult("pass", p, span, text)
         if p < self.tau2 and span:
-            return GuardResult("sanitise", p, span, (text[:start] + text[end:]).strip())
+            return GuardResult("sanitise", p, span, cut_span(text, start, end))
         return GuardResult("block", p, span, "")
 
 
@@ -63,3 +65,21 @@ def span_from_tags(tags, offsets, token_labels):
         start = s if start is None else min(start, s)
         end = e if end is None else max(end, e)
     return start, end
+
+
+def expand_to_sentence(text, start, end):
+    """Grow a predicted span to whole sentences, so sanitising never leaves half an instruction behind."""
+    breaks = ".!?\n"
+    while start > 0 and not (text[start - 1] in breaks or (text[start - 1] == " " and text[start - 2:start - 1] in breaks)):
+        start -= 1
+    while end < len(text) and text[end - 1] not in breaks:
+        end += 1
+    return start, end
+
+
+def cut_span(text, start, end):
+    """Remove text[start:end] without leaving a double space behind."""
+    left, right = text[:start], text[end:]
+    if left.endswith((" ", "\n")) and right.startswith(" "):
+        right = right[1:]
+    return (left + right).strip()
