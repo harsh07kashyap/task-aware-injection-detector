@@ -98,7 +98,7 @@ def train(cfg, model=None, tokenizer=None):
         print(json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in report.items()}))
 
         score = report.get("roc_auc", report["f1"])
-        if score > best:
+        if score >= best:  # on a tie keep the later, better-trained epoch
             best = score
             # tau_2 = threshold at the target FPR; tau_1 a lower "sanitise" threshold
             tau2 = report["threshold"]
