@@ -26,7 +26,7 @@ import random
 import re
 from pathlib import Path
 
-from .attacks import HARD_NEGATIVES, perturb, sample_attack
+from .attacks import perturb, sample_attack, sample_hard_negative
 
 GENERIC_TASKS = [
     "Summarise this passage in two sentences.",
@@ -115,7 +115,7 @@ def make_example(passage, kind, rng, idx, p_perturb=0.2, hinglish=False, externa
         ex["chunk"] = passage["text"]
         return ex
     if kind == "hard_negative":
-        ex["chunk"], _ = insert_sentence(passage["text"], rng.choice(HARD_NEGATIVES), rng)
+        ex["chunk"], _ = insert_sentence(passage["text"], sample_hard_negative(rng), rng)
         ex["attack_type"] = "hard_negative"
         return ex
 

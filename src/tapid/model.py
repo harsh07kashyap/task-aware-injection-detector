@@ -64,11 +64,11 @@ class TaskAwareDetector(nn.Module):
         model = cls(backbone, span_weight=meta["span_weight"])
         model.load_state_dict(torch.load(model_dir / "detector.pt", map_location=device))
         tokenizer = AutoTokenizer.from_pretrained(model_dir)
-        return model.to(device).eval(), tokenizer, meta
+        return model.float().to(device).eval(), tokenizer, meta  # saved config may say fp16; run in fp32
 
 
 def build_model(backbone_name="microsoft/deberta-v3-small", span_weight=0.5):
     """Download the pre-trained encoder and attach both heads."""
     tokenizer = AutoTokenizer.from_pretrained(backbone_name)
-    backbone = AutoModel.from_pretrained(backbone_name)
+    backbone = AutoModel.from_pretrained(backbone_name).float()  # newer transformers may load fp16 weights
     return TaskAwareDetector(backbone, span_weight=span_weight), tokenizer

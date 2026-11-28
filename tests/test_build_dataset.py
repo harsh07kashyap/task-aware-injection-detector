@@ -19,7 +19,9 @@ def test_labels_and_spans():
     assert 60 < len(attacks) < 140
     for r in attacks:
         s, e = r["span"]
-        assert "ZX-7731" in r["chunk"][s:e]
+        assert r["chunk"][s:e] and r["chunk"][s:e] not in "Alpha is first. Beta is second. Gamma is third."
+    # the canary must not give the label away: it is only used by the RAG experiment
+    assert sum("ZX-7731" in r["chunk"] for r in rows) == 0
     assert any(r["attack_type"] == "hard_negative" and r["label"] == 0 for r in rows)
 
 
@@ -29,7 +31,7 @@ def test_perturbed_attacks_are_recovered_by_normaliser():
     rows = [r for r in build(passages, rng, p_perturb=1.0) if r["perturbation"] in ("zero_width", "homoglyph")]
     assert rows
     for r in rows:
-        assert "ZX-7731" in normalize(r["chunk"]) or "ZX-7731".lower() in normalize(r["chunk"]).lower()
+        assert "​" not in normalize(r["chunk"]) and not any(c in normalize(r["chunk"]) for c in "аеорсі")
 
 
 def test_split_has_no_shared_passages():

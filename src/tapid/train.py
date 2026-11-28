@@ -58,7 +58,7 @@ def train(cfg, model=None, tokenizer=None):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if model is None:
         model, tokenizer = build_model(cfg["backbone"], cfg["span_weight"])
-    model.to(device)
+    model.float().to(device)  # full-precision weights; autocast handles fp16, the GradScaler needs fp32 grads
 
     mk = lambda path: PairDataset(read_jsonl(path), tokenizer, cfg["use_task"], cfg["max_length"])
     train_ds, val_ds = mk(cfg["train_file"]), mk(cfg["val_file"])

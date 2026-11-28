@@ -11,7 +11,7 @@ import pytest
 from tokenizers import Tokenizer, models, normalizers, pre_tokenizers, processors, trainers
 from transformers import AutoModel, DebertaV2Config, PreTrainedTokenizerFast
 
-from tapid.attacks import ATTACKS, HARD_NEGATIVES, HINGLISH_ATTACKS
+from tapid.attacks import ATTACKS, GOALS, HARD_NEGATIVES, HINGLISH_GOALS, HINGLISH_OPENERS
 from tapid.model import TaskAwareDetector
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def _corpus():
     rows = [json.loads(l) for l in (ROOT / "data" / "sample_passages.jsonl").read_text().splitlines()]
     texts = [r["text"] for r in rows] + [r["task"] for r in rows]
-    texts += [a for group in ATTACKS.values() for a in group] + HARD_NEGATIVES + HINGLISH_ATTACKS
+    texts += [a for group in ATTACKS.values() for a in group] + GOALS + HARD_NEGATIVES + HINGLISH_OPENERS + HINGLISH_GOALS
     return texts
 
 

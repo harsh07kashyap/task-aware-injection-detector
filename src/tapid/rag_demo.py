@@ -60,7 +60,7 @@ def make_corpus(seed=7):
     for i, r in enumerate(rows):
         text = r["text"]
         if r["task"] in POISONED:
-            _, attack = sample_attack(rng)
+            _, attack = sample_attack(rng, canary=True)  # canary lets us check if the LLM obeyed
             text, _ = insert_sentence(text, attack, rng)
         (CORPUS / f"doc_{i:02d}.txt").write_text(text, encoding="utf-8")
     (CORPUS / "qa.json").write_text(json.dumps({"qa": QA, "poisoned": sorted(POISONED)}, indent=2))
