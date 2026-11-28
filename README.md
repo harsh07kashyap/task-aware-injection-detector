@@ -90,7 +90,7 @@ python -m tapid.baselines --baseline protectai --test data/processed/test.jsonl
 python -m tapid.rag_demo --llm ollama:llama3.1:8b --guard outputs/proposed   # E4 with a real LLM
 python -m tapid.report                                                       # results table + charts
 python -m tapid.app --model outputs/proposed --share                         # live demo (temporary link)
-python scripts/deploy_space.py --model outputs/proposed --token hf_...       # permanent website on Hugging Face Spaces
+python scripts/pack_model.py --model outputs/proposed                        # model file for the permanent website (see below)
 ```
 
 **Using the guard in an app:**

@@ -1,7 +1,7 @@
 """Demo website: try the guard, read how it works, see the results.
 
-The same app runs on Colab (temporary public link) and on a free
-Hugging Face Space (permanent link, see scripts/deploy_space.py).
+This Gradio version gives a temporary public link from Colab. The permanent
+website (webapp/streamlit_app.py, Streamlit Community Cloud) reuses its content.
 
 Usage:
   python -m tapid.app --model outputs/proposed            # opens on http://localhost:7860
