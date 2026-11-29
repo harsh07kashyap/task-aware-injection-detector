@@ -15,7 +15,7 @@ from .guard import InjectionGuard
 from .normalizer import normalize
 
 TITLE = "Prompt Injection Guard"
-AUTHOR = "Harsh Kashyap"
+AUTHOR = "Harsh Kumar"
 GITHUB = "https://github.com/harsh07kashyap/task-aware-injection-detector"
 
 # (label, question, document)
