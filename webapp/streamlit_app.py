@@ -90,4 +90,4 @@ with res_tab:
     st.markdown(RESULTS_MD)
 
 html(f"<div style='text-align:center;opacity:.6;font-size:13px;margin-top:24px'>{AUTHOR} · IIIT Ranchi · "
-     f"<a href='{GITHUB}'>source code</a> · thresholds τ₁ = {guard.tau1:.3f}, τ₂ = {guard.tau2:.3f}</div>")
+     f"<a href='{GITHUB}'>source code</a> · thresholds τ₁ = {guard.tau1:.4f}, τ₂ = {guard.tau2:.4f}</div>")
