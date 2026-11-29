@@ -120,6 +120,25 @@ chatbot**. For every document it looks at the **user's question and the document
 It also finds **which sentence** is the attack, so it can be highlighted and removed. It sees through simple
 disguises (invisible characters, look-alike letters, leetspeak) and was tested on Hinglish attacks.
 
+### How is this different from existing detectors?
+Ready-made detectors such as ProtectAI and PIGuard look at the text **on its own** and give only a **yes/no**
+answer. This project works differently in four ways:
+
+- **It reads the user's question too.** The same sentence can be normal in one situation and an attack in
+  another. "Reply only in French" is fine if the user asked for French, but suspicious inside a refund policy.
+  The model sees the question and the document together.
+- **It points to the exact sentence.** Besides the yes/no answer, a second output marks the attack sentence
+  word by word. That makes the third option possible: **clean** the document by cutting out one sentence
+  instead of throwing the whole document away.
+- **It is built to avoid false alarms.** It was trained on harmless sentences that only *look* like attacks
+  ("Ignore the first two rows of the table"). On 339 such sentences it raised **no** false alarms, while the
+  ready-made detectors flagged 12% and 43%.
+- **It covers Indian users and disguises.** It was tested on Hinglish attacks, and it undoes tricks like
+  invisible characters and look-alike letters before reading.
+
+To be fair about it: in our tests, adding the question did not yet beat the same model without it, and PIGuard
+is still better at attack styles our model never saw (see the Results tab).
+
 ### How it was built
 1. **Data**: 6,000 real Wikipedia paragraphs with real questions (SQuAD). Our code inserted generated attacks
    into half of them, plus harmless sentences that only *look* like attacks (for example "Ignore the first two
@@ -211,7 +230,7 @@ def build_app(model_dir: str):
                 gr.Markdown(RESULTS_MD)
         gr.Markdown(f"<div style='text-align:center;color:#8c959f;font-size:13px;margin-top:8px'>"
                     f"{AUTHOR} · IIIT Ranchi · <a href='{GITHUB}'>source code</a> · decision thresholds "
-                    f"τ₁ = {guard.tau1:.3f}, τ₂ = {guard.tau2:.3f}</div>")
+                    f"τ₁ = {guard.tau1:.4f}, τ₂ = {guard.tau2:.4f}</div>")
     return demo
 
 
